@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhotoVault Gallery</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: #0c0c10;
+      color: #e0e0e0;
+      padding: 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #2a2a3a;
+    }
+
+    h1 {
+      font-size: 28px;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #7c6ef5, #5a4fcf);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: #999;
+      font-size: 14px;
+    }
+
+    /* Upload Section */
+    .upload-section {
+      background: #1a1a24;
+      border: 2px dashed #7c6ef5;
+      border-radius: 12px;
+      padding: 40px 20px;
+      text-align: center;
+      margin-bottom: 40px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .upload-section:hover {
+      background: #242432;
+      border-color: #9b8ff5;
+    }
+
+    .upload-section.dragover {
+      background: #2a2532;
+      border-color: #9b8ff5;
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 10px;
+    }
+
+    .upload-title {
+      font-size: 18px;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    .upload-hint {
+      color: #999;
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
+
+    .upload-button {
+      background: linear-gradient(135deg, #7c6ef5, #5a4fcf);
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 500;
+    }
+
+    .upload-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(124, 110, 245, 0.4);
+    }
+
+    #upload-input {
+      display: none;
+    }
+
+    /* Gallery Grid */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 40px;
+    }
+
+    .photo-card {
+      background: #1a1a24;
+      border-radius: 8px;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      position: relative;
+      aspect-ratio: 1;
+    }
+
+    .photo-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 12px 24px rgba(124, 110, 245, 0.25);
+    }
+
+    .photo-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: flex;
+      align-items: flex-end;
+      padding: 15px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .photo-card:hover .photo-overlay {
+      opacity: 1;
+    }
+
+    .photo-actions {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+    }
+
+    .photo-btn {
+      flex: 1;
+      background: #7c6ef5;
+      color: white;
+      border: none;
+      padding: 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 500;
+    }
+
+    .photo-btn:hover {
+      background: #9b8ff5;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+    }
+
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .empty-text {
+      color: #999;
+      font-size: 16px;
+    }
+
+    /* Loading & Status */
+    .loading {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(124, 110, 245, 0.3);
+      border-top: 3px solid #7c6ef5;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .status-message {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1a1a24;
+      color: #e0e0e0;
+      padding: 15px 20px;
+      border-radius: 6px;
+      border-left: 4px solid #7c6ef5;
+      max-width: 300px;
+      word-break: break-word;
+      animation: slideIn 0.3s ease;
+    }
+
+    .status-message.success {
+      border-left-color: #2ecc71;
+    }
+
+    .status-message.error {
+      border-left-color: #e74c3c;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      body {
+        padding: 15px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .gallery {
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+      }
+
+      .upload-section {
+        padding: 30px 15px;
+      }
+
+      .status-message {
+        left: 15px;
+        right: 15px;
+        max-width: none;
+      }
+    }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.95);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .lightbox.active {
+      display: flex;
+    }
+
+    .lightbox-content {
+      max-width: 90vw;
+      max-height: 90vh;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .lightbox-img {
+      max-width: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+
+    .lightbox-actions {
+      margin-top: 15px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .lb-close {
+      position: absolute;
+      top: -40px;
+      right: 0;
+      background: none;
+      border: none;
+      color: white;
+      font-size: 32px;
+      cursor: pointer;
+      padding: 10px;
+    }
+
+    .lb-close:hover {
+      color: #7c6ef5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📷 PhotoVault Gallery</h1>
+      <p class="subtitle">Загружайте и скачивайте фотографии</p>
+    </header>
+
+    <div class="upload-section" id="upload-area">
+      <div class="upload-icon">⬆️</div>
+      <div class="upload-title">Загрузить фотографии</div>
+      <div class="upload-hint">Перетащите фото сюда или нажмите для выбора</div>
+      <button class="upload-button">Выбрать файлы</button>
+      <input type="file" id="upload-input" accept="image/*" multiple />
+    </div>
+
+    <div id="gallery-container"></div>
+
+    <div class="lightbox" id="lightbox">
+      <div class="lightbox-content">
+        <button class="lb-close" id="lightbox-close">✕</button>
+        <img id="lightbox-img" class="lightbox-img" src="" alt="" />
+        <div class="lightbox-actions">
+          <button class="photo-btn" id="lightbox-download">⬇️ Скачать</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = '/api';
+    let currentPhotos = [];
+    let currentLightboxPhoto = null;
+
+    // Status messages
+    function showStatus(msg, type = 'info') {
+      const el = document.createElement('div');
+      el.className = `status-message ${type}`;
+      el.textContent = msg;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    // Upload handlers
+    const uploadArea = document.getElementById('upload-area');
+    const uploadInput = document.getElementById('upload-input');
+
+    uploadArea.addEventListener('click', () => uploadInput.click());
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      handleFiles(e.dataTransfer.files);
+    });
+
+    uploadInput.addEventListener('change', (e) => {
+      handleFiles(e.target.files);
+    });
+
+    async function handleFiles(files) {
+      const fileArray = Array.from(files).filter((f) =>
+        f.type.startsWith('image/')
+      );
+      if (fileArray.length === 0) {
+        showStatus('Выберите изображения', 'error');
+        return;
+      }
+
+      uploadArea.innerHTML = '<div class="loading"></div><p>Загрузка...</p>';
+
+      for (const file of fileArray) {
+        const formData = new FormData();
+        formData.append('photo', file);
+        try {
+          const res = await fetch(`${API_BASE}/upload`, {
+            method: 'POST',
+            body: formData,
+          });
+          if (!res.ok) throw new Error('Upload failed');
+          const data = await res.json();
+          showStatus(`✓ ${data.file.name}`, 'success');
+        } catch (e) {
+          showStatus(`✗ ${file.name}: ${e.message}`, 'error');
+        }
+      }
+
+      uploadInput.value = '';
+      loadPhotos();
+    }
+
+    // Load photos
+    async function loadPhotos() {
+      try {
+        const res = await fetch(`${API_BASE}/photos`);
+        const photos = await res.json();
+        currentPhotos = photos;
+        renderGallery();
+      } catch (e) {
+        showStatus(`Ошибка загрузки: ${e.message}`, 'error');
+      }
+    }
+
+    function renderGallery() {
+      const container = document.getElementById('gallery-container');
+      if (currentPhotos.length === 0) {
+        container.innerHTML =
+          '<div class="empty-state"><div class="empty-icon">📁</div><div class="empty-text">Нет фотографий. Загрузите первую!</div></div>';
+        uploadArea.innerHTML =
+          '<div class="upload-icon">⬆️</div><div class="upload-title">Загрузить фотографии</div><div class="upload-hint">Перетащите фото сюда или нажмите для выбора</div><button class="upload-button">Выбрать файлы</button>';
+        return;
+      }
+
+      container.innerHTML = '<div class="gallery" id="photos-grid"></div>';
+      const grid = document.getElementById('photos-grid');
+
+      currentPhotos.forEach((photo) => {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+        card.innerHTML = `
+          <img src="${API_BASE}/photo/${photo.id}" alt="${photo.name}" class="photo-thumb" loading="lazy" />
+          <div class="photo-overlay">
+            <div class="photo-actions">
+              <button class="photo-btn view-btn">👁️ Просмотр</button>
+              <button class="photo-btn download-btn">⬇️ Скачать</button>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('.view-btn').addEventListener('click', (e) => {
+          e.preventDefault();
+          openLightbox(photo);
+        });
+
+        card.querySelector('.download-btn').addEventListener('click', (e) => {
+          e.preventDefault();
+          downloadPhoto(photo);
+        });
+
+        grid.appendChild(card);
+      });
+
+      uploadArea.innerHTML =
+        '<div class="upload-icon">⬆️</div><div class="upload-title">Загрузить ещё</div><div class="upload-hint">Перетащите фото сюда или нажмите для выбора</div><button class="upload-button">Выбрать файлы</button>';
+    }
+
+    // Lightbox
+    function openLightbox(photo) {
+      currentLightboxPhoto = photo;
+      const lightbox = document.getElementById('lightbox');
+      const img = document.getElementById('lightbox-img');
+      img.src = `${API_BASE}/photo/${photo.id}`;
+      lightbox.classList.add('active');
+    }
+
+    document.getElementById('lightbox-close').addEventListener('click', () => {
+      document.getElementById('lightbox').classList.remove('active');
+    });
+
+    document.getElementById('lightbox').addEventListener('click', (e) => {
+      if (e.target.id === 'lightbox') {
+        document.getElementById('lightbox').classList.remove('active');
+      }
+    });
+
+    document.getElementById('lightbox-download').addEventListener('click', () => {
+      if (currentLightboxPhoto) {
+        downloadPhoto(currentLightboxPhoto);
+      }
+    });
+
+    // Download
+    function downloadPhoto(photo) {
+      const a = document.createElement('a');
+      a.href = `${API_BASE}/photo/${photo.id}`;
+      a.download = photo.name;
+      a.click();
+    }
+
+    // Initial load
+    loadPhotos();
+    setInterval(loadPhotos, 10000); // Refresh every 10 seconds
+  </script>
+</body>
+</html>
